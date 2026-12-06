@@ -1,5 +1,5 @@
 // Caches the app shell so the app opens offline. Forecasts are cached by the app itself (localStorage).
-const V='weather-v4';
+const V='weather-v5';
 const SHELL=['./','index.html','styles.css','app.js','api.js','chart.js','icons.js','manifest.webmanifest',
   'fonts/doto-latin-700-normal.woff2','fonts/space-mono-latin-400-normal.woff2','fonts/space-mono-latin-700-normal.woff2',
   'icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
