@@ -16,7 +16,7 @@ export async function geocode(q,signal){
 
 export async function fetchForecast(p){
   const base=`latitude=${p.lat}&longitude=${p.lon}&timezone=auto`;
-  const fcU=`${FC}?${base}&forecast_days=8&current=temperature_2m,weather_code,is_day`
+  const fcU=`${FC}?${base}&forecast_days=9&current=temperature_2m,weather_code,is_day`
     +`&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day,wind_gusts_10m,uv_index,visibility`
     +`&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset`;
   const aqU=`${AQ}?${base}&forecast_days=3&hourly=us_aqi`;

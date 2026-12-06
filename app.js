@@ -38,6 +38,7 @@ const ago=()=>{const m=Math.max(0,Math.round((Date.now()-data.fetchedAt)/60000))
 /* ---------- chart data ---------- */
 function tickAt(i,label){
   const h=data.fc.hourly,pr=h.precipitation_probability,pc=h.precipitation;
+  if(h.time[i]==null)return null;
   const pct=Math.max(pr[i]||0,pr[i+1]||0),mm=(pc[i]||0)+(pc[i+1]||0);
   return {label:label??fmtHour(+h.time[i].slice(11,13)),temp:h.temperature_2m[i],t:fmtT(h.temperature_2m[i]),
     icon:wxIcon(h.weather_code[i],h.is_day[i]),pct,mm:fmtRain(mm),dry:pct===0&&mm<.05};
@@ -66,12 +67,12 @@ function renderHero(){
   if(!data){
     el.innerHTML=status==='offline'
       ?`<div class="k note">${ic('wifi')}<span><b>Can’t load the forecast</b><br><span class="g">Check your connection.</span></span><button class="k s on" id="retry"><b>Retry</b></button></div>`
-      :`<div class="k hero"><div class="top"><span>${esc(cur.name)}</span><span class="g">loading</span></div><div class="skel" role="img" aria-label="Loading"></div></div>`;
+      :`<div class="k hero"><div class="skel" role="img" aria-label="Loading"></div></div>`;
     $('#retry')?.addEventListener('click',refresh);return;
   }
   const h=data.fc.hourly,c=data.fc.current,base=baseIdx();
-  const ticks=range(13).map(i=>tickAt(base+2*i,i?null:'now'));
-  el.innerHTML=`<div class="k hero"><div class="top"><span id="hdr-name"></span><span class="g" id="hdr-time"></span></div>`
+  const ticks=range(13).map(i=>tickAt(base+2*i,i?null:'now')).filter(Boolean);
+  el.innerHTML=`<div class="k hero">`
     +`<div class="mid"><span class="big d">${fmtT(c.temperature_2m)}</span>${ic(wxIcon(c.weather_code,c.is_day),'i o',56)}</div>`
     +chartHtml(ticks,sunEvents(T(h.time[base])),'Next 24 hours: temperature, weather, rain chance and amount')+`</div>`;
   wireCue(el);renderHeader();
@@ -102,8 +103,8 @@ function renderTiles(){
 }
 function dayHtml(i){
   const d=data.fc.daily;
-  return `<div class="k day" data-i="${i}"><button class="row" aria-expanded="false" aria-label="${i?wd(d.time[i]):'Today'}, show hours">`
-    +`<span class="dn">${i?wd(d.time[i]):'Today'}</span>${ic(wxIcon(d.weather_code[i],1),'i o',26)}`
+  return `<div class="k day" data-i="${i}"><button class="row" aria-expanded="false" aria-label="${wd(d.time[i])}, show hours">`
+    +`<span class="dn">${wd(d.time[i])}</span>${ic(wxIcon(d.weather_code[i],1),'i o',26)}`
     +`<b class="d n r">${fmtT(d.temperature_2m_max[i])}</b><b class="d n">${fmtT(d.temperature_2m_min[i])}</b><i class="sp"></i>`
     +`<b class="d b">${d.precipitation_probability_max[i]??0}%</b><b class="d b mm">${fmtRain(d.precipitation_sum[i]||0)}</b></button>`
     +`<div class="exp"><div class="expin"></div></div></div>`;
@@ -111,13 +112,13 @@ function dayHtml(i){
 function dayChart(i){
   const h=data.fc.hourly,date=data.fc.daily.time[i],s=h.time.indexOf(date+'T00:00');
   if(s<0)return '';
-  const ticks=range(13).map(k=>tickAt(s+2*k,fmtHour(2*k)));
+  const ticks=range(13).map(k=>tickAt(s+2*k,fmtHour(2*k))).filter(Boolean);
   return chartHtml(ticks,sunEvents(T(date+'T00:00')),`${wd(date)}: temperature, weather, rain chance and amount`);
 }
 function renderDays(){
   const el=$('#days');
   if(!data){el.innerHTML='';return}
-  el.innerHTML=range(Math.min(7,data.fc.daily.time.length)).map(dayHtml).join('');
+  el.innerHTML=range(Math.min(7,data.fc.daily.time.length-1)).map(k=>dayHtml(k+1)).join('');
   if(openDay>=0){const d=$(`.day[data-i="${openDay}"]`,el);if(d)expand(d,openDay,false)}
 }
 function expand(el,i,scroll=true){

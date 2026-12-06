@@ -14,7 +14,7 @@ export function chartHtml(ticks,suns,aria){
   const cols=(n-1)*PER+1,rows=[];
   for(let c=0;c<cols;c++){
     const i=Math.min(n-2,Math.floor(c/PER)),u=(c-i*PER)/PER;
-    rows.push(1+Math.max(0,Math.round((interp(ts,i,u)-mn)*k/PITCH)));
+    rows.push(3+Math.max(0,Math.round((interp(ts,i,u)-mn)*k/PITCH))); // 2 red base rows + white top dot, grows with temperature
   }
   let red='',white='';
   rows.forEach((r,c)=>{
@@ -22,7 +22,8 @@ export function chartHtml(ticks,suns,aria){
     if(r>1)red+=`M${x} ${BASE}V${BASE-PITCH*(r-2)-.2}`;
     white+=`M${x} ${BASE-PITCH*(r-1)}h.1`;
   });
-  let s=`<svg width="${W}" height="272" viewBox="0 0 ${W} 272" role="img" aria-label="${aria}">`;
+  const y0=suns.length?0:70; // no sun symbol in this window: drop the empty band above the chart
+  let s=`<svg width="${W}" height="${272-y0}" viewBox="0 ${y0} ${W} ${272-y0}" role="img" aria-label="${aria}">`;
   s+=`<path d="${red}" fill="none" stroke="#ff2e36" stroke-width="3.2" stroke-linecap="round" stroke-dasharray=".1 ${PITCH}"/>`;
   s+=`<path d="${white}" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/>`;
   for(const e of suns){
