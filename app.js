@@ -327,4 +327,9 @@ setInterval(()=>{
 },30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur&&(!data||Date.now()-data.fetchedAt>10*60000))refresh()});
 addEventListener('online',()=>{if(cur)refresh()});
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){
+  const had=!!navigator.serviceWorker.controller;
+  addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  // a new version took over: offer a reload instead of waiting for the next launch
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)toast('Update ready',{label:'Reload',fn:()=>location.reload()})});
+}
