@@ -1,0 +1,33 @@
+// Open-Meteo: free, no API key. Geocoding also accepts postal codes.
+const FC='https://api.open-meteo.com/v1/forecast';
+const AQ='https://air-quality-api.open-meteo.com/v1/air-quality';
+const GEO='https://geocoding-api.open-meteo.com/v1/search';
+const get=async(u,signal)=>{const r=await fetch(u,{signal});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+
+export async function geocode(q,signal){
+  const j=await get(`${GEO}?name=${encodeURIComponent(q)}&count=8&language=en&format=json`,signal);
+  return (j.results||[]).map(x=>({
+    name:x.name,
+    sub:[x.admin1,x.country].filter(Boolean).join(', '),
+    lat:+(+x.latitude).toFixed(4),lon:+(+x.longitude).toFixed(4),
+    postcodes:x.postcodes||[]
+  }));
+}
+
+export async function fetchForecast(p){
+  const base=`latitude=${p.lat}&longitude=${p.lon}&timezone=auto`;
+  const fcU=`${FC}?${base}&forecast_days=8&current=temperature_2m,weather_code,is_day`
+    +`&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day,wind_gusts_10m,uv_index,visibility`
+    +`&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset`;
+  const aqU=`${AQ}?${base}&forecast_days=3&hourly=us_aqi`;
+  // Air quality is optional: the app still works if it fails.
+  const [fc,aq]=await Promise.all([get(fcU),get(aqU).catch(()=>null)]);
+  return {fc,aq,fetchedAt:Date.now()};
+}
+
+// Open-Meteo has no reverse geocoding, so GPS names come from BigDataCloud's free client endpoint.
+export async function reverseName(lat,lon){
+  const j=await get(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+  const name=j.city||j.locality;
+  return name?{name,sub:[j.principalSubdivision,j.countryName].filter(Boolean).join(', ')}:null;
+}

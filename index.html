@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weather</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/doto-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="dp" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#ff2e36"/></pattern></defs></svg>
+
+<main id="scroll">
+  <div id="main">
+    <div id="banner"></div>
+    <div id="hero"></div>
+    <div id="tiles"></div>
+    <div id="days"></div>
+  </div>
+</main>
+
+<footer id="dock">
+  <div class="dockin">
+    <div id="chips"></div>
+    <div class="bar">
+      <button class="k z" id="btn-settings" aria-label="Settings" data-ic="cfg"></button>
+      <button class="k fld" id="btn-search">Search city or postcode</button>
+      <button class="k z" id="btn-loc" aria-label="Use my location" data-ic="loc"></button>
+    </div>
+  </div>
+</footer>
+
+<section id="pg-search" class="page" hidden aria-label="Search">
+  <p class="l" id="s-label">Search a city or postcode</p>
+  <div id="s-res" class="list"></div>
+  <div class="bar">
+    <button class="k z" id="s-close" aria-label="Close search" data-ic="x"></button>
+    <input id="s-in" class="k fld" type="search" placeholder="Search city or postcode" autocomplete="off" autocapitalize="words" enterkeyhint="search" aria-label="Search city or postcode">
+  </div>
+</section>
+
+<section id="pg-places" class="page" hidden aria-label="Saved places">
+  <header class="ph">
+    <button class="k z sm" id="p-back" aria-label="Back" data-ic="back" data-sz="24"></button>
+    <h1 class="d">Places</h1>
+    <button class="k s on" id="p-done"><b>Done</b></button>
+  </header>
+  <p class="l">Drag the dots to reorder. Tap a name to rename. The first place opens on launch.</p>
+  <div id="p-list" class="list"></div>
+  <button class="k u" id="p-add">+ Add current location</button>
+</section>
+
+<section id="pg-settings" class="page" hidden aria-label="Settings">
+  <header class="ph">
+    <button class="k z sm" id="st-back" aria-label="Back" data-ic="back" data-sz="24"></button>
+    <h1 class="d">Settings</h1>
+  </header>
+  <div class="k card">
+    <p class="l">Units</p>
+    <div class="srow"><span>Temperature</span><div class="seg" data-k="temp"><button class="k c" data-v="C">°C</button><button class="k c" data-v="K">K</button><button class="k c" data-v="F">°F</button></div></div>
+    <div class="srow"><span>Rain</span><div class="seg" data-k="rain"><button class="k c" data-v="mm">mm</button><button class="k c" data-v="in">in</button></div></div>
+    <div class="srow"><span>Time</span><div class="seg" data-k="clock"><button class="k c" data-v="24">24h</button><button class="k c" data-v="12">12h</button></div></div>
+  </div>
+  <div class="k card">
+    <p class="l">Show a tile when above</p>
+    <div class="sl"><div class="srow"><label for="th-uv">UV index</label><b class="d" id="v-uv"></b></div><input type="range" id="th-uv" min="1" max="11" step="1"></div>
+    <div class="sl"><div class="srow"><label for="th-wind">Wind gusts</label><b class="d" id="v-wind"></b></div><input type="range" id="th-wind" min="20" max="100" step="5"></div>
+    <div class="sl"><div class="srow"><label for="th-vis">Visibility below</label><b class="d" id="v-vis"></b></div><input type="range" id="th-vis" min="0.5" max="10" step="0.5"></div>
+    <div class="sl"><div class="srow"><label for="th-aqi">Air quality</label><b class="d" id="v-aqi"></b></div><input type="range" id="th-aqi" min="20" max="150" step="5"></div>
+  </div>
+  <button class="k u spread" id="st-places"><span>Saved places</span><span class="g" id="st-count"></span></button>
+  <button class="k u center" id="st-install">Install app</button>
+</section>
+
+<div id="toast" class="k" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
