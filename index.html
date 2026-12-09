@@ -76,6 +76,19 @@
     <div class="sl"><div class="srow"><label for="th-vis">Visibility below</label><b class="d" id="v-vis"></b></div><input type="range" id="th-vis" min="0.5" max="10" step="0.5"></div>
     <div class="sl"><div class="srow"><label for="th-aqi">Air quality</label><b class="d" id="v-aqi"></b></div><input type="range" id="th-aqi" min="20" max="150" step="5"></div>
   </div>
+  <div class="k card">
+    <p class="l">Forecast data</p>
+    <div class="srow"><span>Model</span><div class="seg" data-k="model"><button class="k c sm" data-v="auto">Auto</button><button class="k c sm" data-v="icon_seamless">ICON</button><button class="k c sm" data-v="ecmwf_ifs025">ECMWF</button><button class="k c sm" data-v="gfs_seamless">GFS</button></div></div>
+    <p class="l" id="st-src"></p>
+    <p class="l">Forecasts are model calculations. Other apps use other models, so a degree or two of difference is normal. Try the models to see which matches your area best.</p>
+  </div>
+  <div class="k card">
+    <p class="l">How to read rain and snow</p>
+    <div class="leg"><span data-ic="rain" data-sz="26"></span><b class="d b">60%</b><b class="d b">3mm</b><span>Rain: chance, and amount in mm</span></div>
+    <div class="leg"><span data-ic="snow" data-sz="26"></span><b class="d">60%</b><b class="d">4cm</b><span>Snow: white, amount in cm</span></div>
+    <div class="leg"><span data-ic="cloud" data-sz="26"></span><b class="d g">0%</b><b class="d g">0mm</b><span>Dry: gray</span></div>
+    <p class="l">On days with both, the larger amount is shown. The hourly chart adds a second line with the other one.</p>
+  </div>
   <button class="k u spread" id="st-places"><span>Saved places</span><span class="g" id="st-count"></span></button>
   <button class="k u center" id="st-install">Install app</button>
 </section>

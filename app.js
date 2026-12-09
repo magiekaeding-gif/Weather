@@ -11,7 +11,7 @@ const store={
 };
 
 /* ---------- state ---------- */
-const DEF={temp:'C',rain:'mm',clock:'24',th:{uv:3,wind:50,vis:1,aqi:50}};
+const DEF={temp:'C',rain:'mm',clock:'24',model:'auto',th:{uv:3,wind:50,vis:1,aqi:50}};
 const saved=store.get('wx-settings',{});
 const S={...DEF,...saved,th:{...DEF.th,...(saved.th||{})}};
 let places=store.get('wx-places',[]);
@@ -27,6 +27,17 @@ const fmtRain=mm=>{
   if(S.rain==='in'){const v=mm/25.4;return (v<.005?'0':v.toFixed(2))+'in'}
   return (mm<.05?'0':mm>=10?Math.round(mm):mm.toFixed(1))+'mm';
 };
+const fmtSnow=cm=>S.rain==='in'?((cm/2.54)<.05?'0':(cm/2.54).toFixed(1))+'in':(cm<.05?'0':cm>=10?Math.round(cm):cm.toFixed(1))+'cm';
+// Open-Meteo's `precipitation` is rain + showers + melted snow. Snowfall is given in cm (7 cm of snow = 10 mm of water).
+// Here it is split into the part that falls as rain and the part that falls as snow.
+function kindOf(pct,total,snowCm){
+  const sw=snowCm/.7,rain=Math.max(0,total-sw),hasSnow=snowCm>=.1,hasRain=rain>=.05;
+  if(hasSnow&&(sw>=rain||!hasRain))return {kind:'snow',amt:fmtSnow(snowCm),kind2:hasRain?'rain':'',amt2:hasRain?fmtRain(rain):''};
+  if(hasRain)return {kind:'rain',amt:fmtRain(rain),kind2:hasSnow?'snow':'',amt2:hasSnow?fmtSnow(snowCm):''};
+  return {kind:pct>0?'rain':'dry',amt:fmtRain(0),kind2:'',amt2:''};
+}
+const iconFor=(code,day,kind)=>{const w=wxIcon(code,day);return kind==='snow'?'snow':(kind==='rain'&&w==='snow')?'rain':w};
+const MODELS={auto:'automatic mix',icon_seamless:'DWD ICON',ecmwf_ifs025:'ECMWF',gfs_seamless:'NOAA GFS'};
 const fmtHour=h=>S.clock==='12'?((h%12)||12)+((h%24)<12?'a':'p'):hh(h%24);
 const fmtClock=iso=>{const h=+iso.slice(11,13),m=iso.slice(14,16);return S.clock==='12'?((h%12)||12)+':'+m+(h<12?'am':'pm'):hh(h)+':'+m};
 const wd=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en',{weekday:'short',timeZone:'UTC'});
@@ -37,11 +48,12 @@ const ago=()=>{const m=Math.max(0,Math.round((Date.now()-data.fetchedAt)/60000))
 
 /* ---------- chart data ---------- */
 function tickAt(i,label){
-  const h=data.fc.hourly,pr=h.precipitation_probability,pc=h.precipitation;
-  if(h.time[i]==null)return null;
-  const pct=Math.max(pr[i]||0,pr[i+1]||0),mm=(pc[i]||0)+(pc[i+1]||0);
+  const h=data.fc.hourly;
+  if(h.time[i]==null||h.temperature_2m[i]==null)return null;
+  const pr=h.precipitation_probability||[],pc=h.precipitation||[],sf=h.snowfall||[];
+  const pct=Math.max(pr[i]||0,pr[i+1]||0),k=kindOf(pct,(pc[i]||0)+(pc[i+1]||0),(sf[i]||0)+(sf[i+1]||0));
   return {label:label??fmtHour(+h.time[i].slice(11,13)),temp:h.temperature_2m[i],t:fmtT(h.temperature_2m[i]),
-    icon:wxIcon(h.weather_code[i],h.is_day[i]),pct,mm:fmtRain(mm),dry:pct===0&&mm<.05};
+    icon:iconFor(h.weather_code[i],h.is_day[i],k.kind),pct,...k};
 }
 function sunEvents(startMs){
   const d=data.fc.daily,out=[];
@@ -102,11 +114,14 @@ function renderTiles(){
   $$('.t',el).forEach(b=>b.addEventListener('click',()=>toast(m[+b.dataset.i].msg)));
 }
 function dayHtml(i){
-  const d=data.fc.daily;
-  return `<div class="k day" data-i="${i}"><button class="row" aria-expanded="false" aria-label="${wd(d.time[i])}, show hours">`
-    +`<span class="dn">${wd(d.time[i])}</span>${ic(wxIcon(d.weather_code[i],1),'i o',26)}`
+  const d=data.fc.daily,pct=d.precipitation_probability_max[i]??0;
+  const k=kindOf(pct,d.precipitation_sum[i]||0,(d.snowfall_sum&&d.snowfall_sum[i])||0);
+  const col=k.kind==='snow'?'':k.kind==='dry'?' g':' b';
+  const desc=`${wd(d.time[i])}, ${pct}% ${k.kind==='snow'?'snow':'rain'}, ${k.amt}${k.amt2?' and '+k.amt2+(k.kind2==='snow'?' snow':' rain'):''}`;
+  return `<div class="k day" data-i="${i}"><button class="row" aria-expanded="false" aria-label="${esc(desc)}, show hours">`
+    +`<span class="dn">${wd(d.time[i])}</span>${ic(iconFor(d.weather_code[i],1,k.kind),'i o',26)}`
     +`<b class="d n r">${fmtT(d.temperature_2m_max[i])}</b><b class="d n">${fmtT(d.temperature_2m_min[i])}</b><i class="sp"></i>`
-    +`<b class="d b">${d.precipitation_probability_max[i]??0}%</b><b class="d b mm">${fmtRain(d.precipitation_sum[i]||0)}</b></button>`
+    +`<b class="d${col}">${pct}%</b><b class="d${col} mm">${k.amt}</b></button>`
     +`<div class="exp"><div class="expin"></div></div></div>`;
 }
 function dayChart(i){
@@ -149,15 +164,14 @@ function renderChips(){
   places.forEach(p=>el.append(chip(p,p===cur)));
   if(cur&&!places.includes(cur))el.append(chip(cur,true));
   const add=document.createElement('button');add.className='k s';add.textContent='+';add.setAttribute('aria-label','Save this place');add.onclick=savePlace;
-  const ed=document.createElement('button');ed.className='k s';ed.innerHTML=ic('edit','i o',22);ed.setAttribute('aria-label','Edit places');ed.onclick=()=>openPage('places');
-  el.append(add,ed);
+  el.append(add);
 }
 function renderAll(){renderBanner();renderHero();renderTiles();renderDays();renderChips();hourKey=data?nowLocal().slice(0,13):''}
 
 /* ---------- data ---------- */
 function setPlace(p){
   cur=p;openDay=-1;
-  const c=store.get('wx:'+pid(p),null);
+  const c=store.get('wx:'+pid(p)+':'+S.model,null);
   data=c;status=c?'idle':'loading';
   renderAll();$('#scroll').scrollTo(0,0);refresh();
 }
@@ -165,7 +179,7 @@ async function refresh(){
   if(!cur)return;const p=cur;status='loading';renderHeader();
   if(!data)renderHero();
   try{
-    const d=await fetchForecast(p);store.set('wx:'+pid(p),d);
+    const d=await fetchForecast(p,S.model);store.set('wx:'+pid(p)+':'+S.model,d);if(d.fellBack)toast('That model has no data here. Using the automatic mix.');
     if(cur!==p)return;data=d;status='ok';
   }catch{
     if(cur!==p)return;status='offline';
@@ -176,7 +190,7 @@ function savePlace(){
   if(!cur)return toast('Pick a place first');
   if(places.some(p=>pid(p)===pid(cur))){toast('Already saved');return}
   const p={name:cur.name,sub:cur.sub||'',lat:cur.lat,lon:cur.lon};
-  places.push(p);cur=p;savePlaces();renderChips();toast(`${p.name} saved`);
+  places.push(p);cur=p;savePlaces();renderChips();toast(`${p.name} saved. Hold a place to edit.`);
 }
 async function locate(){
   if(!navigator.geolocation)throw new Error('unsupported');
@@ -293,11 +307,12 @@ function syncSettings(){
   $$('.seg').forEach(s=>$$('.c',s).forEach(b=>b.classList.toggle('on',S[s.dataset.k]===b.dataset.v)));
   for(const k in TH){const i=$('#th-'+k);i.value=S.th[k];paint(i,k)}
   $('#st-count').textContent=places.length+' ›';
+  $('#st-src').textContent=data?`Open-Meteo, ${MODELS[data.model||'auto']}, updated ${ago()}`:'Open-Meteo';
   $('#st-install').hidden=matchMedia('(display-mode: standalone)').matches;
 }
 function paint(i,k){i.style.setProperty('--p',((i.value-i.min)/(i.max-i.min)*100)+'%');$('#v-'+k).textContent=TH[k].f(+i.value)}
 $$('.seg').forEach(s=>s.addEventListener('click',e=>{
-  const b=e.target.closest('.c');if(!b)return;S[s.dataset.k]=b.dataset.v;saveSettings();syncSettings();if(cur)renderAll();
+  const b=e.target.closest('.c');if(!b)return;S[s.dataset.k]=b.dataset.v;saveSettings();syncSettings();if(s.dataset.k==='model'){if(cur){data=store.get('wx:'+pid(cur)+':'+S.model,null);renderAll();refresh()}}else if(cur)renderAll();
 }));
 for(const k in TH)$('#th-'+k).addEventListener('input',e=>{S.th[k]=+e.target.value;paint(e.target,k);saveSettings();if(data)renderTiles()});
 $('#st-back').onclick=closePage;

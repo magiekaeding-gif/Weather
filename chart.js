@@ -1,13 +1,14 @@
 // Builds the dotted temperature / sun / weather / rain chart as an SVG string.
 import {IC} from './icons.js';
 const PITCH=6, PER=9, TOP=84; // dot grid: 6 px pitch, 9 columns between two 2-hour ticks, highest dot row at y=84
+const COL={rain:'#4a6bff',snow:'#fff',dry:'#9a9a9a'}; // rain blue, snow white, dry gray
 const DOT=4.2;                 // every dot (red and white) has the same size
 // Catmull-Rom interpolation between neighbouring tick values (smooth between ticks)
 const interp=(v,i,u)=>{
   const p0=v[Math.max(0,i-1)],p1=v[i],p2=v[i+1],p3=v[Math.min(v.length-1,i+2)];
   return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);
 };
-// ticks: [{label,t,temp,icon,pct,mm,dry}] every 2 h, suns: [{x,label,up}]
+// ticks: [{label,t,temp,icon,pct,kind,amt,kind2,amt2}] every 2 h, suns: [{x,label,up}]
 export function chartHtml(ticks,suns,aria){
   const n=ticks.length,W=18+54*(n-1)+30,xs=ticks.map((_,i)=>18+54*i);
   const ts=ticks.map(t=>t.temp),minD=Math.round(Math.min(...ts));
@@ -25,7 +26,7 @@ export function chartHtml(ticks,suns,aria){
     red+=`M${x} ${BASE}V${BASE-PITCH*(r-2)-.05}`;      // r-1 red dots, exactly one per 6 px
     white+=`M${x} ${BASE-PITCH*(r-1)}h.01`;             // the top dot
   });
-  const H=BASE+120,y0=suns.length?0:60; // no sun symbol in this window: drop the empty band above the chart
+  const two=ticks.some(t=>t.amt2),H=BASE+120+(two?16:0),y0=suns.length?0:60; // no sun symbol in this window: drop the empty band above the chart
   let s=`<svg width="${W}" height="${H-y0}" viewBox="0 ${y0} ${W} ${H-y0}" role="img" aria-label="${aria}">`;
   s+=`<path d="${red}" fill="none" stroke="#ff2e36" stroke-width="${DOT}" stroke-linecap="round" stroke-dasharray=".01 ${PITCH-.01}"/>`;
   s+=`<path d="${white}" fill="none" stroke="#fff" stroke-width="${DOT}" stroke-linecap="round"/>`;
@@ -37,7 +38,7 @@ export function chartHtml(ticks,suns,aria){
   s+='<g class="d" font-size="13" fill="#fff" text-anchor="middle">'+ticks.map((t,i)=>`<text x="${xs[i]}" y="${BASE-PITCH*(rows[i*PER]-1)-12}">${t.t}</text>`).join('')+'</g>';
   s+='<g class="d" font-size="11" fill="#9a9a9a" text-anchor="middle">'+ticks.map((t,i)=>`<text x="${xs[i]}" y="${BASE+24}">${t.label}</text>`).join('')+'</g>';
   s+=ticks.map((t,i)=>`<g class="i o" style="color:#fff" transform="translate(${xs[i]-12} ${BASE+34}) scale(.86)">${IC[t.icon]}</g>`).join('');
-  s+='<g class="d" text-anchor="middle">'+ticks.map((t,i)=>{const c=t.dry?'#9a9a9a':'#4a6bff';return `<text x="${xs[i]}" y="${BASE+76}" font-size="13" fill="${c}">${t.pct}%</text><text x="${xs[i]}" y="${BASE+93}" font-size="11" fill="${c}">${t.mm}</text>`}).join('')+'</g>';
+  s+='<g class="d" text-anchor="middle">'+ticks.map((t,i)=>`<text x="${xs[i]}" y="${BASE+76}" font-size="13" fill="${COL[t.kind]}">${t.pct}%</text><text x="${xs[i]}" y="${BASE+93}" font-size="11" fill="${COL[t.kind]}">${t.amt}</text>`+(t.amt2?`<text x="${xs[i]}" y="${BASE+109}" font-size="11" fill="${COL[t.kind2]}">+${t.amt2}</text>`:'')).join('')+'</g>';
   s+='</svg>';
   return `<div class="chart" tabindex="0">${s}</div><div class="cue" aria-hidden="true"></div>`;
 }
