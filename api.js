@@ -14,24 +14,15 @@ export async function geocode(q,signal){
   }));
 }
 
-export async function fetchForecast(p,model='auto'){
+export async function fetchForecast(p){
   const base=`latitude=${p.lat}&longitude=${p.lon}&timezone=auto`;
-  const mq=model&&model!=='auto'?`&models=${model}`:'';
   const fcU=`${FC}?${base}&forecast_days=9&current=temperature_2m,weather_code,is_day`
     +`&hourly=temperature_2m,precipitation_probability,precipitation,snowfall,weather_code,is_day,wind_gusts_10m,uv_index,visibility`
     +`&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,sunrise,sunset`;
   const aqU=`${AQ}?${base}&forecast_days=3&hourly=us_aqi`;
   // Air quality is optional: the app still works if it fails.
-  const aqP=get(aqU).catch(()=>null);
-  try{
-    const fc=await get(fcU+mq);
-    return {fc,aq:await aqP,fetchedAt:Date.now(),model};
-  }catch(e){
-    // a manually chosen model can be unavailable for a place: fall back to the automatic mix
-    if(!mq)throw e;
-    const fc=await get(fcU);
-    return {fc,aq:await aqP,fetchedAt:Date.now(),model:'auto',fellBack:true};
-  }
+  const [fc,aq]=await Promise.all([get(fcU),get(aqU).catch(()=>null)]);
+  return {fc,aq,fetchedAt:Date.now()};
 }
 
 // Open-Meteo has no reverse geocoding, so GPS names come from BigDataCloud's free client endpoint.

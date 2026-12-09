@@ -11,9 +11,10 @@ const store={
 };
 
 /* ---------- state ---------- */
-const DEF={temp:'C',rain:'mm',clock:'24',model:'auto',th:{uv:3,wind:50,vis:1,aqi:50}};
+const DEF={temp:'C',rain:'mm',clock:'24',th:{uv:3,wind:50,vis:1,aqi:51}};
 const saved=store.get('wx-settings',{});
 const S={...DEF,...saved,th:{...DEF.th,...(saved.th||{})}};
+S.th.aqi=S.th.aqi>=151?151:S.th.aqi>=101?101:51; // air quality is chosen from 3 levels: AQI 51 / 101 / 151
 let places=store.get('wx-places',[]);
 let cur=places[0]||null, data=null, status='idle', openDay=-1, hourKey='';
 const savePlaces=()=>store.set('wx-places',places);
@@ -37,7 +38,6 @@ function kindOf(pct,total,snowCm){
   return {kind:pct>0?'rain':'dry',amt:fmtRain(0),kind2:'',amt2:''};
 }
 const iconFor=(code,day,kind)=>{const w=wxIcon(code,day);return kind==='snow'?'snow':(kind==='rain'&&w==='snow')?'rain':w};
-const MODELS={auto:'automatic mix',icon_seamless:'DWD ICON',ecmwf_ifs025:'ECMWF',gfs_seamless:'NOAA GFS'};
 const fmtHour=h=>S.clock==='12'?((h%12)||12)+((h%24)<12?'a':'p'):hh(h%24);
 const fmtClock=iso=>{const h=+iso.slice(11,13),m=iso.slice(14,16);return S.clock==='12'?((h%12)||12)+':'+m+(h<12?'am':'pm'):hh(h)+':'+m};
 const wd=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en',{weekday:'short',timeZone:'UTC'});
@@ -171,7 +171,7 @@ function renderAll(){renderBanner();renderHero();renderTiles();renderDays();rend
 /* ---------- data ---------- */
 function setPlace(p){
   cur=p;openDay=-1;
-  const c=store.get('wx:'+pid(p)+':'+S.model,null);
+  const c=store.get('wx:'+pid(p),null);
   data=c;status=c?'idle':'loading';
   renderAll();$('#scroll').scrollTo(0,0);refresh();
 }
@@ -179,7 +179,7 @@ async function refresh(){
   if(!cur)return;const p=cur;status='loading';renderHeader();
   if(!data)renderHero();
   try{
-    const d=await fetchForecast(p,S.model);store.set('wx:'+pid(p)+':'+S.model,d);if(d.fellBack)toast('That model has no data here. Using the automatic mix.');
+    const d=await fetchForecast(p);store.set('wx:'+pid(p),d);
     if(cur!==p)return;data=d;status='ok';
   }catch{
     if(cur!==p)return;status='offline';
@@ -302,29 +302,26 @@ $('#p-add').onclick=async()=>{
 $('#p-back').onclick=$('#p-done').onclick=closePage;
 
 /* ---------- settings ---------- */
-const TH={uv:{f:v=>v},wind:{f:v=>v+' km/h'},vis:{f:v=>v+' km'},aqi:{f:v=>v+' AQI'}};
+// Each slider states its own direction and what the value means, so "above" and "below" can't be mixed up.
+const TH={
+  uv:{f:v=>v+' or higher',s:v=>v<3?'low':v<6?'moderate':v<8?'high':v<11?'very high':'extreme'},
+  wind:{f:v=>v+' km/h or more',s:v=>v<40?'breezy':v<62?'strong wind':v<89?'gale':'storm'},
+  vis:{f:v=>'below '+v+' km',s:v=>v<=1?'fog':v<=4?'mist':'haze'}
+};
 function syncSettings(){
-  $$('.seg').forEach(s=>$$('.c',s).forEach(b=>b.classList.toggle('on',S[s.dataset.k]===b.dataset.v)));
+  $$('.seg[data-k]').forEach(s=>$$('.c',s).forEach(b=>b.classList.toggle('on',S[s.dataset.k]===b.dataset.v)));
   for(const k in TH){const i=$('#th-'+k);i.value=S.th[k];paint(i,k)}
+  $$('#aqi-seg .c').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.th.aqi));
   $('#st-count').textContent=places.length+' ›';
-  $('#st-src').textContent=data?`Open-Meteo, ${MODELS[data.model||'auto']}, updated ${ago()}`:'Open-Meteo';
-  $('#st-install').hidden=matchMedia('(display-mode: standalone)').matches;
 }
-function paint(i,k){i.style.setProperty('--p',((i.value-i.min)/(i.max-i.min)*100)+'%');$('#v-'+k).textContent=TH[k].f(+i.value)}
-$$('.seg').forEach(s=>s.addEventListener('click',e=>{
-  const b=e.target.closest('.c');if(!b)return;S[s.dataset.k]=b.dataset.v;saveSettings();syncSettings();if(s.dataset.k==='model'){if(cur){data=store.get('wx:'+pid(cur)+':'+S.model,null);renderAll();refresh()}}else if(cur)renderAll();
+function paint(i,k){i.style.setProperty('--p',((i.value-i.min)/(i.max-i.min)*100)+'%');$('#v-'+k).textContent=TH[k].f(+i.value);$('#s-'+k).textContent=TH[k].s(+i.value)}
+$$('.seg[data-k]').forEach(s=>s.addEventListener('click',e=>{
+  const b=e.target.closest('.c');if(!b)return;S[s.dataset.k]=b.dataset.v;saveSettings();syncSettings();if(cur)renderAll();
 }));
 for(const k in TH)$('#th-'+k).addEventListener('input',e=>{S.th[k]=+e.target.value;paint(e.target,k);saveSettings();if(data)renderTiles()});
+$('#aqi-seg').addEventListener('click',e=>{const b=e.target.closest('.c');if(!b)return;S.th.aqi=+b.dataset.v;saveSettings();syncSettings();if(data)renderTiles()});
 $('#st-back').onclick=closePage;
 $('#st-places').onclick=()=>openPage('places');
-let bip=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e});
-addEventListener('appinstalled',()=>{bip=null;$('#st-install').hidden=true;toast('Installed')});
-$('#st-install').onclick=async()=>{
-  if(bip){bip.prompt();await bip.userChoice;bip=null}
-  else toast('Chrome menu ⋮ → Install app (or Add to Home screen)');
-};
-
 /* ---------- wiring ---------- */
 $$('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic,'i o',+e.dataset.sz||28));
 $('#btn-settings').onclick=()=>openPage('settings');
