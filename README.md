@@ -4,14 +4,9 @@ A minimal weather app with a dotted, black-and-white look. It runs in the browse
 
 **Live app: https://magiekaeding-gif.github.io/weather/**
 
-<p>
-  <img src="docs/screenshots/home.png" width="23%" alt="Home screen: 24-hour dotted chart, info tiles and 7-day list">
-  <img src="docs/screenshots/day.png" width="23%" alt="A day expanded into its own hourly chart, with a snow day">
-  <img src="docs/screenshots/search.png" width="23%" alt="Search by city name or postcode">
-  <img src="docs/screenshots/settings.png" width="23%" alt="Settings: units and info tile levels">
-</p>
+## What it looks like
 
-*Screenshots show sample data.*
+Pure black screen, white lines, and everything drawn in dots. The top card shows the current temperature in a dot-matrix font and the next 24 hours as a field of red dots: one dot per degree, with a white dot on top of each column marking the temperature. Below it are weather icons and the chance and amount of rain (blue) or snow (white) for every 2 hours. Under that come small info tiles that appear only when something is unusual, and a list of the next 7 days. Saved places, search, settings and location sit in a bar at the bottom that is always visible.
 
 ## What it does
 
@@ -86,7 +81,7 @@ python3 -m http.server 8000
 | `manifest.webmanifest` | Install information (name, icons, colors) |
 | `icons/` | App icons |
 | `fonts/` | Bundled fonts, so the app looks the same offline |
-| `docs/` | Design guide and screenshots |
+| `docs/` | Design guide |
 
 Plain HTML, CSS and JavaScript (ES modules). The chart and icons are generated SVG. The code is commented, starting with the header of each file.
 
