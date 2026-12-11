@@ -18,6 +18,7 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="dp" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.6" fill="#ff2e36"/></pattern></defs></svg>
 
+<!-- Main screen: offline notice, 24 h card, info tiles, 7-day list. All filled in by app.js -->
 <main id="scroll">
   <div id="main">
     <div id="banner"></div>
@@ -27,6 +28,7 @@
   </div>
 </main>
 
+<!-- Dock: saved places and the search / settings / location buttons, always visible -->
 <footer id="dock">
   <div class="dockin">
     <div id="chips"></div>
@@ -38,6 +40,7 @@
   </div>
 </footer>
 
+<!-- Page: search -->
 <section id="pg-search" class="page" hidden aria-label="Search">
   <p class="l" id="s-label">Search a city or postcode</p>
   <div id="s-res" class="list"></div>
@@ -47,6 +50,7 @@
   </div>
 </section>
 
+<!-- Page: saved places editor -->
 <section id="pg-places" class="page" hidden aria-label="Saved places">
   <header class="ph">
     <button class="k z sm" id="p-back" aria-label="Back" data-ic="back" data-sz="24"></button>
@@ -58,6 +62,7 @@
   <button class="k u" id="p-add">+ Add current location</button>
 </section>
 
+<!-- Page: settings (units and info-tile thresholds) -->
 <section id="pg-settings" class="page" hidden aria-label="Settings">
   <header class="ph">
     <button class="k z sm" id="st-back" aria-label="Back" data-ic="back" data-sz="24"></button>
@@ -82,7 +87,9 @@
   <button class="k u spread" id="st-places"><span>Saved places</span><span class="g" id="st-count"></span></button>
 </section>
 
+<!-- Small message bar, e.g. "Hannover saved" -->
 <div id="toast" class="k" role="status" hidden></div>
+<!-- All logic lives in app.js, which imports api.js, chart.js and icons.js -->
 <script type="module" src="app.js"></script>
 </body>
 </html>

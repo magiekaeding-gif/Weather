@@ -1,4 +1,6 @@
-// Dotted icon set. Every icon is drawn on a 28x28 grid and styled by the .i / .o classes.
+// icons.js: the dotted icon set (weather, info tiles, interface).
+// Every icon is drawn on a 28x28 grid and gets its dotted look from the CSS classes .i (stroke) and .o (dots).
+// wxIcon() translates an Open-Meteo weather code (WMO) into one of the weather icons.
 const CLD='<path d="M7 20a4.5 4.5 0 0 1-.5-9 7 7 0 0 1 13.5 1 4 4 0 0 1-.5 8z"/>';
 const UP='<g transform="translate(0 -3)">'+CLD+'</g>';
 const rays=Array.from({length:8},(_,a)=>`<circle cx="${(14+10.5*Math.cos(a*Math.PI/4)).toFixed(1)}" cy="${(14+10.5*Math.sin(a*Math.PI/4)).toFixed(1)}" r="1.4"/>`).join('');

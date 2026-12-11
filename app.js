@@ -1,3 +1,15 @@
+/**
+ * app.js: the whole user interface (no framework, plain JavaScript modules).
+ *
+ * Flow in short:
+ *   1. Saved places and settings live in localStorage (keys "wx-places", "wx-settings").
+ *   2. setPlace() shows the cached forecast of a place immediately, then refresh() loads a new one
+ *      (api.js averages several weather models) and renders it again.
+ *   3. render*() functions rebuild one part of the screen from the data: hero card, info tiles, 7-day list, place chips.
+ *   4. Search, places editor and settings are full-screen "pages" that open over the main screen.
+ *
+ * Files: api.js (data), chart.js (dotted chart), icons.js (icon set), sw.js (offline support).
+ */
 import {geocode,fetchForecast,reverseName} from './api.js';
 import {ic,wxIcon} from './icons.js';
 import {chartHtml,wireCue} from './chart.js';
@@ -10,7 +22,9 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 };
 
+// Everything the screen is built from. `data` is the forecast of the active place `cur`.
 /* ---------- state ---------- */
+// Default settings. The info-tile thresholds decide when UV, wind, visibility and air quality tiles appear.
 const DEF={temp:'C',rain:'mm',clock:'24',th:{uv:3,wind:50,vis:1,aqi:51}};
 const saved=store.get('wx-settings',{});
 const S={...DEF,...saved,th:{...DEF.th,...(saved.th||{})}};
@@ -23,6 +37,7 @@ const pid=p=>`${(+p.lat).toFixed(2)},${(+p.lon).toFixed(2)}`;
 
 /* ---------- formatting ---------- */
 const hh=n=>String(n).padStart(2,'0');
+// Formatting helpers: temperature units, rain / snow amounts and 12h / 24h clock, all driven by the settings.
 const fmtT=c=>(S.temp==='K'?Math.round(c+273.15)+'K':S.temp==='F'?Math.round(c*9/5+32)+'°':Math.round(c)+'°');
 const fmtRain=mm=>{
   if(S.rain==='in'){const v=mm/25.4;return (v<.005?'0':v.toFixed(2))+'in'}
@@ -41,11 +56,13 @@ const iconFor=(code,day,kind)=>{const w=wxIcon(code,day);return kind==='snow'?'s
 const fmtHour=h=>S.clock==='12'?((h%12)||12)+((h%24)<12?'a':'p'):hh(h%24);
 const fmtClock=iso=>{const h=+iso.slice(11,13),m=iso.slice(14,16);return S.clock==='12'?((h%12)||12)+':'+m+(h<12?'am':'pm'):hh(h)+':'+m};
 const wd=date=>new Date(date+'T12:00:00Z').toLocaleDateString('en',{weekday:'short',timeZone:'UTC'});
+// Local time of the forecast location. The API returns local times, so "now" is shifted by utc_offset_seconds.
 const T=s=>Date.parse(s.slice(0,16)+'Z');
 const nowLocal=()=>new Date(Date.now()+data.fc.utc_offset_seconds*1000).toISOString().slice(0,16);
 const baseIdx=()=>{const i=data.fc.hourly.time.indexOf(nowLocal().slice(0,13)+':00');return i<0?0:i};
 const ago=()=>{const m=Math.max(0,Math.round((Date.now()-data.fetchedAt)/60000));return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 
+// tickAt() prepares one point of the chart (every 2 hours); sunEvents() finds sunrise / sunset inside the visible window.
 /* ---------- chart data ---------- */
 function tickAt(i,label){
   const h=data.fc.hourly;
@@ -63,6 +80,7 @@ function sunEvents(startMs){
 }
 
 /* ---------- render ---------- */
+// Offline notice, shown above the forecast when the last refresh failed.
 function renderBanner(){
   const el=$('#banner');
   el.innerHTML=status==='offline'&&data
@@ -73,6 +91,7 @@ function renderHeader(){
   n.textContent=cur.name;
   t.textContent=status==='loading'?'updating':fmtClock(nowLocal());
 }
+// Big card: current temperature, condition icon and the scrollable 24 h chart that starts at the current hour.
 function renderHero(){
   const el=$('#hero');
   if(!cur){el.innerHTML=`<div class="k note">${ic('loc')}<span><b>Pick a place</b><br><span class="g">Search a city or postcode, or tap the arrow to use your location.</span></span></div>`;return}
@@ -89,6 +108,8 @@ function renderHero(){
     +chartHtml(ticks,sunEvents(T(h.time[base])),'Next 24 hours: temperature, weather, rain chance and amount')+`</div>`;
   wireCue(el);renderHeader();
 }
+// Special info: the peak (or lowest) value of UV, wind gusts, visibility and air quality in the next 24 h,
+// kept only if it reaches the thresholds from the settings.
 function metrics(){
   const h=data.fc.hourly,base=baseIdx(),end=base+24,out=[];
   const peak=(arr,min)=>{let bi=-1,bv=null;for(let i=base;i<end&&i<arr.length;i++){const v=arr[i];if(v==null)continue;if(bv==null||(min?v<bv:v>bv)){bv=v;bi=i}}return bi<0?null:{v:bv,at:fmtClock(h.time[bi])}};
@@ -104,6 +125,7 @@ function metrics(){
   if(aqi&&aqi.v>=th.aqi)out.push({icon:'air',val:Math.round(aqi.v),unit:'AQI',red:aqi.v>=th.aqi*1.5,msg:`Air quality index peaks at ${aqi.v} around ${aqi.at}`});
   return out;
 }
+// Info tiles. Shows "All normal" when no value reaches its threshold. Tapping a tile explains it.
 function renderTiles(){
   const el=$('#tiles');
   if(!data){el.innerHTML='';return}
@@ -113,6 +135,7 @@ function renderTiles(){
     :`<div class="k note">${ic('ok')}<span><b>All normal</b><br><span class="g">UV, wind, visibility, air</span></span></div>`;
   $$('.t',el).forEach(b=>b.addEventListener('click',()=>toast(m[+b.dataset.i].msg)));
 }
+// One row of the 7-day list (tomorrow to day 7). Tapping a row expands it into that day's hourly chart.
 function dayHtml(i){
   const d=data.fc.daily,pct=d.precipitation_probability_max[i]??0;
   const k=kindOf(pct,d.precipitation_sum[i]||0,(d.snowfall_sum&&d.snowfall_sum[i])||0);
@@ -150,6 +173,7 @@ $('#days').addEventListener('click',e=>{
   if(!was)expand(el,i);
 });
 
+// A saved-place chip: tap to open, press and hold to open the places editor.
 function chip(p,on){
   const b=document.createElement('button');b.className='k s chip'+(on?' on':'');b.textContent=p.name;b.title=p.name;
   let t,lp=false;
@@ -169,12 +193,14 @@ function renderChips(){
 function renderAll(){renderBanner();renderHero();renderTiles();renderDays();renderChips();hourKey=data?nowLocal().slice(0,13):''}
 
 /* ---------- data ---------- */
+// Switch place: show cached data right away (if any), then refresh in the background.
 function setPlace(p){
   cur=p;openDay=-1;
   const c=store.get('wx:'+pid(p),null);
   data=c;status=c?'idle':'loading';
   renderAll();$('#scroll').scrollTo(0,0);refresh();
 }
+// Download a new forecast. On failure the cached one stays visible and the offline notice appears.
 async function refresh(){
   if(!cur)return;const p=cur;status='loading';renderHeader();
   if(!data)renderHero();
@@ -186,12 +212,14 @@ async function refresh(){
   }
   renderAll();
 }
+// Save the active place (the "+" chip).
 function savePlace(){
   if(!cur)return toast('Pick a place first');
   if(places.some(p=>pid(p)===pid(cur))){toast('Already saved');return}
   const p={name:cur.name,sub:cur.sub||'',lat:cur.lat,lon:cur.lon};
   places.push(p);cur=p;savePlaces();renderChips();toast(`${p.name} saved. Hold a place to edit.`);
 }
+// "Use my location": browser GPS, then a place name from api.js.
 async function locate(){
   if(!navigator.geolocation)throw new Error('unsupported');
   const pos=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:12000,maximumAge:300000}));
@@ -206,6 +234,7 @@ async function useLocation(){
   catch{toast('Location unavailable. Allow location access or search instead.')}
 }
 
+// Small message above the dock, optionally with an action button (e.g. Undo).
 /* ---------- toast ---------- */
 let tt;
 function toast(msg,act){
@@ -217,6 +246,7 @@ function toast(msg,act){
 }
 
 /* ---------- pages (Android back button closes them) ---------- */
+// Pages are stacked; opening one adds a browser-history entry, so Android's back button closes the top page.
 const stack=[];
 const setTb=()=>document.documentElement.style.setProperty('--tb',stack.length?'24px':'calc(var(--dock) + 12px)');
 function openPage(id){
@@ -234,6 +264,7 @@ addEventListener('popstate',()=>{
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')closePage()});
 
+// City / postcode search with a dropdown. Starts after 3 characters and waits 250 ms after typing.
 /* ---------- search ---------- */
 let sTimer,sCtl;
 function resRow(inner,sub,i){return `<button class="k u" data-i="${i}"><span class="tx"><b>${inner}</b><small>${esc(sub)}</small></span></button>`}
@@ -262,6 +293,7 @@ $('#s-in').addEventListener('input',()=>{
 });
 
 /* ---------- places editor ---------- */
+// Places editor: rename (tap the name), reorder (drag the dots), remove (with Undo).
 function renderPlaces(){
   const el=$('#p-list');
   el.innerHTML=places.length?places.map((p,i)=>`<div class="k u prow" data-i="${i}"><span class="grip" aria-label="Drag to reorder ${esc(p.name)}" role="img">${ic('grip','i',28)}</span><span class="tx"><input value="${esc(p.name)}" maxlength="24" aria-label="Name of ${esc(p.name)}"><small>${esc(i?p.sub||'':'Opens first')}</small></span><button class="z sm" data-rm aria-label="Remove ${esc(p.name)}">${ic('x','i o',22)}</button></div>`).join('')
@@ -301,6 +333,7 @@ $('#p-add').onclick=async()=>{
 };
 $('#p-back').onclick=$('#p-done').onclick=closePage;
 
+// Settings: units and the thresholds for the info tiles. Everything is saved immediately.
 /* ---------- settings ---------- */
 // Each slider states its own direction and what the value means, so "above" and "below" can't be mixed up.
 const TH={
@@ -322,6 +355,8 @@ for(const k in TH)$('#th-'+k).addEventListener('input',e=>{S.th[k]=+e.target.val
 $('#aqi-seg').addEventListener('click',e=>{const b=e.target.closest('.c');if(!b)return;S.th.aqi=+b.dataset.v;saveSettings();syncSettings();if(data)renderTiles()});
 $('#st-back').onclick=closePage;
 $('#st-places').onclick=()=>openPage('places');
+// Start-up: connect buttons, keep the scroll area clear of the dock, show the first saved place,
+// refresh when the app comes back to the foreground, and register the service worker for offline use.
 /* ---------- wiring ---------- */
 $$('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic,'i o',+e.dataset.sz||28));
 $('#btn-settings').onclick=()=>openPage('settings');

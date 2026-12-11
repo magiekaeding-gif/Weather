@@ -1,5 +1,11 @@
-// Caches the app shell so the app opens offline. Forecasts are cached by the app itself (localStorage).
-const V='weather-v7';
+/**
+ * sw.js: service worker. It stores the app's own files so the app opens instantly and works offline.
+ * Weather data is NOT handled here: app.js keeps the last forecast of each place in localStorage.
+ *
+ * Updating the app: change the version in V below whenever files were changed, so phones download the new files.
+ * Files are served from the cache first and refreshed in the background (stale-while-revalidate).
+ */
+const V='weather-v8';
 const SHELL=['./','index.html','styles.css','app.js','api.js','chart.js','icons.js','manifest.webmanifest',
   'fonts/doto-latin-700-normal.woff2','fonts/space-mono-latin-400-normal.woff2','fonts/space-mono-latin-700-normal.woff2',
   'icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];

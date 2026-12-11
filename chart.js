@@ -1,4 +1,6 @@
-// Builds the dotted temperature / sun / weather / rain chart as an SVG string.
+// chart.js: builds the dotted chart of the 24 h card and of the expanded days, as an SVG string.
+// Per column of dots: 2 red base dots + one more red dot per degree above the lowest temperature, topped by a
+// white dot. Below the chart: time, weather icon, rain / snow chance and amount for every 2-hour tick.
 import {IC} from './icons.js';
 const PITCH=6, PER=9, TOP=84; // dot grid: 6 px pitch, 9 columns between two 2-hour ticks, highest dot row at y=84
 const COL={rain:'#4a6bff',snow:'#fff',dry:'#9a9a9a'}; // rain blue, snow white, dry gray

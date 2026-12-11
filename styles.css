@@ -1,6 +1,13 @@
+/*
+ * styles.css: all styling for the app.
+ * Design language: black background (OLED friendly), white dotted or solid outlines, red = heat,
+ * blue = rain, gray = secondary text. Numbers use the dot-matrix font Doto, labels use Space Mono.
+ * The main screen uses solid outlines; the settings, search and places pages keep the dotted ones.
+ */
 @font-face{font-family:Doto;src:url(fonts/doto-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
 @font-face{font-family:'Space Mono';src:url(fonts/space-mono-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Space Mono';src:url(fonts/space-mono-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+/* Colors and the height of the bottom dock (measured by app.js so content never hides behind it) */
 :root{--red:#ff2e36;--blue:#4a6bff;--gray:#9a9a9a;--dock:200px;--tb:calc(var(--dock) + 12px);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000;color:#fff;font:13px/1.4 'Space Mono',ui-monospace,monospace;overscroll-behavior:none}
@@ -16,6 +23,7 @@ p{margin:0}
 .o{stroke-dasharray:.1 5.2}
 svg{overflow:visible}
 
+/* main screen: scroll area, hero card, info tiles, 7-day list */
 #scroll{position:fixed;inset:0;overflow-y:auto;scroll-padding-bottom:var(--dock);padding:calc(env(safe-area-inset-top) + 20px) 16px calc(var(--dock) + 16px)}
 #main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 #banner:empty{display:none}
@@ -58,6 +66,7 @@ svg{overflow:visible}
 .expin{overflow:hidden;min-height:0;padding:0 13px}
 .day.open .expin{padding-bottom:13px}
 
+/* the dock (saved places, search, settings, location) is fixed to the bottom; content scrolls behind it */
 /* dock */
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#000;border-top:1px solid #333;padding:12px 16px calc(env(safe-area-inset-bottom) + 16px)}
 .dockin{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
@@ -72,6 +81,7 @@ svg{overflow:visible}
 input.fld{color:#fff;cursor:text}
 input.fld::placeholder{color:var(--gray)}
 
+/* full-screen pages: search, places editor, settings */
 /* pages */
 .page{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 16px);overflow-y:auto}
 .page[hidden],#toast[hidden]{display:none}
